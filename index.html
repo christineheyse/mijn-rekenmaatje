@@ -53,8 +53,9 @@ nav button[aria-pressed="true"]{background:#40e0d0;color:#06363a;border-color:#4
 <h1>Rekenmaatje<span style="display:block;font:400 1rem 'Nunito Sans',system-ui,sans-serif;color:var(--soft)">je slimme hulp bij elke berekening</span></h1>
 <div class="card" style="margin-bottom:1rem">
 <label for="r">Bedragen uitrekenen</label>
-<input id="r" autocomplete="off" placeholder="bv. 12,50 + 8 × 2">
-<div class="chips ops"><button>+</button><button>−</button><button>×</button><button>÷</button></div>
+<input id="r" autocomplete="off" placeholder="bv. (12,50 + 8) × 2">
+<p style="margin:0 0 .75rem;color:var(--soft);font-size:.95rem">Tip: zet altijd een teken voor een haakje, bv. 2 × (3 + 4). Wat tussen haakjes staat, wordt eerst berekend.</p>
+<div class="chips ops"><button>+</button><button>−</button><button>×</button><button>÷</button><button>(</button><button>)</button></div>
 <p id="u" aria-live="polite">Uitkomst: 0</p>
 <div class="chips"><button id="g">Gebruik als bedrag</button><button id="w">Wissen</button></div>
 </div>
@@ -145,13 +146,15 @@ let som=0;
 function bereken(v){
   v=v.replace(/[\s€]/g,'').replace(/[x*]/gi,'×').replace(/[:\/]/g,'÷').replace(/-/g,'−');
   if(!v)return 0;
-  const d=v.match(/[\d.,]+|[+−×÷]/g);
+  const d=v.match(/[\d.,]+|[+−×÷()]/g);
   if(!d||d.join('')!==v)return NaN;
   let i=0;
-  const getal=()=>{let x=d[i++];if(x==='−')return -getal();return /\d/.test(x||'')?lees(x):NaN};
+  const getal=()=>{let x=d[i++];if(x==='−')return -getal();if(x==='('){const y=som_();return d[i++]===')'?y:NaN}return /\d/.test(x||'')?lees(x):NaN};
   const term=()=>{let x=getal();while(d[i]==='×'||d[i]==='÷'){const o=d[i++],y=getal();x=o==='×'?x*y:x/y}return x};
-  let x=term();
+  const som_=()=>{let x=term();
   while(d[i]==='+'||d[i]==='−'){const o=d[i++],y=term();x=o==='+'?x+y:x-y}
+  return x};
+  const x=som_();
   return i===d.length?x:NaN;
 }
 function toon(){
@@ -189,7 +192,7 @@ inex();
 [
 ['Stijging of daling',['Oud bedrag','Nieuw bedrag'],([a,b])=>a?(b>=a?'Stijging: ':'Daling: ')+getalNl(Math.abs(b-a)/Math.abs(a)*100)+'%\nVerschil: '+getalNl(Math.abs(b-a)):'Het oude bedrag mag niet 0 zijn.'],
 ['Prijs per kilo of liter',['Prijs (€)','Inhoud in gram of ml'],([a,b])=>b>0?euro.format(a/b*1000)+' per kilo of liter':'De inhoud moet groter zijn dan 0.'],
-['Regel van drie',['Dit aantal','kost of is','Hoeveel voor dit aantal?'],([a,b,c])=>a?getalNl(c)+' → '+getalNl(b/a*c):'Het eerste aantal mag niet 0 zijn.'],
+['Regel van drie',['Aantal dat je kent (bv. 3 stuks)','Prijs van dat aantal (bv. 7,50)','Aantal dat je wilt weten (bv. 5 stuks)'],([a,b,c])=>a?getalNl(a)+' kost '+getalNl(b)+'\n1 kost '+getalNl(b/a)+'\n'+getalNl(c)+' kost '+getalNl(b/a*c):'Het aantal dat je kent mag niet 0 zijn.'],
 ['Welk procent is dit?',['Deel','Totaal'],([a,b])=>b?getalNl(a)+' van '+getalNl(b)+' = '+getalNl(a/b*100)+'%\nRest: '+getalNl(b-a)+' ('+getalNl((b-a)/b*100)+'%)':'Het totaal mag niet 0 zijn.']
 ].forEach(([titel,velden,f],n)=>{
   const k=document.createElement('div');
